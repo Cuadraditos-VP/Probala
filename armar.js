@@ -32,6 +32,15 @@ cambiar("textos \"de los cajeros\"", "de los cajeros", "del sector", true);
 // 4. Sin nombres en los comentarios del código
 cambiar("nombre del dueño en comentarios", /Guillermo/g, "el dueño");
 cambiar("apellido en comentarios", /Nemaric/g, "N.");
+// 5. Un cambio acordado ya vale: no se habla de presentarlo ni de que falte el aval (a pedido del dueño, 6/12)
+cambiar("banco: presentá el Nº", '(a.pasado ? "Ya está en la programación oficial" : a.num ? "Presentá el Nº " + a.num + " en la División" : "Ya está cargado en tu celular")',
+  '"Cambio hecho ✓"');
+cambiar("confirmar: lo actualiza el admin", "Se carga en el celular de los dos. La programación oficial la actualiza el admin.", "Queda hecho al instante para los dos.", true);
+cambiar("cartelito: presentá ese número", '" · Cambio Nº " + num + ". Presentá ese número en la División."', '" · Cambio Nº " + num + ". ¡Listo, ya está hecho!"');
+cambiar("aviso: presentá ese número", "if ((soyPide || soyCon) && d.num && !d.pasado) out.push(", "if (false) out.push(");
+cambiar("aviso: texto de presentar", '"</b>. Presentá ese número en la División para que lo pase a lo oficial."', '"</b>."');
+cambiar("charla con la División", "// La División, también fija arriba (los de la División no se escriben a sí mismos)\n      if (!soyDivision()) {",
+  "// (en la demo no hay División)\n      if (false) {");
 
 fs.writeFileSync(path.join(__dirname, "index.html"), h);
 // Íconos (los mismos de la app)
@@ -39,6 +48,6 @@ fs.writeFileSync(path.join(__dirname, "index.html"), h);
   const o = path.join(ORIGEN, f);
   if (fs.existsSync(o)) fs.copyFileSync(o, path.join(__dirname, f));
 });
-const quedan = (h.match(/nemaric|programacioncajeros|AIzaSy/gi) || []);
+const quedan = (h.match(/nemaric|programacioncajeros|AIzaSy|Presentá/gi) || []);
 if (quedan.length) { console.error("✗ Quedó algo que no tiene que estar: " + quedan.join(", ")); process.exit(1); }
 console.log("Listo: index.html (" + Math.round(h.length / 1024) + " KB)");

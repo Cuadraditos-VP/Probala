@@ -4264,7 +4264,7 @@
         const otro = yoPide ? a.con.name : a.name;
         html += '<div class="bd-card acordado"><span class="bd-quien"><div class="bd-l1"><span class="bd-nom">' + (a.palabra ? "Cambio de palabra con " : "Acordado con ") + escH(otro) + "</span>" +
           (a.num ? '<span class="bd-tag">Nº ' + a.num + "</span>" : "") + "</div>" +
-          '<div class="bd-que">' + (a.pasado ? "Ya está en la programación oficial" : a.num ? "Presentá el Nº " + a.num + " en la División" : "Ya está cargado en tu celular") + "</div></span></div>";
+          '<div class="bd-que">' + "Cambio hecho ✓" + "</div></span></div>";
       });
       if (!props.length) {
         html += '<div class="bd-vacio">' + "Ese día no hay propuestas de cambio." + "</div>";
@@ -5045,7 +5045,7 @@
         if (!confirm("¿Confirmar el cambio de franco?\n\n" +
           "Día " + (di + 1) + ": " + p.name + " pasa a F · " + r.name + " pasa a " + ofrece + "\n" +
           "Día " + n + ": " + p.name + " pasa a " + r.deja + " · " + r.name + " pasa a F\n\n" +
-          "Se carga en el celular de los dos. La programación oficial la actualiza el admin.")) return;
+          "Queda hecho al instante para los dos.")) return;
         const t = Date.now();
         const acuId = "acuerdo_" + id + "_" + t;
         const acu = { tipo: "franco", mes: currentMes, dia: di + 1, dia2: n, estado: "acordado", t, descartados: otrosResp(d, r),
@@ -5059,7 +5059,7 @@
         guardarAcuerdo(id, d, acuId, acu, r, "Cambio de franco confirmado con " + r.name);
         return;
       }
-      if (!confirm("¿Confirmar el cambio del " + fechaTxt(di) + "?\n\n" + p.name + " pasa a " + recibe + "\n" + r.name + " pasa a " + ofrece + "\n\nSe carga en el celular de los dos. La programación oficial la actualiza el admin.")) return;
+      if (!confirm("¿Confirmar el cambio del " + fechaTxt(di) + "?\n\n" + p.name + " pasa a " + recibe + "\n" + r.name + " pasa a " + ofrece + "\n\nQueda hecho al instante para los dos.")) return;
       const t = Date.now();
       const acuId = "acuerdo_" + id + "_" + t;
       const acu = { mes: currentMes, dia: di + 1, estado: "acordado", t, descartados: otrosResp(d, r),
@@ -5124,7 +5124,7 @@
         return num;
       })).then(num => {
         if (pedidosDocs[acuId]) pedidosDocs[acuId].num = num;
-        showShareToast(okMsg + " · Cambio Nº " + num + ". Presentá ese número en la División.", 7000);
+        showShareToast(okMsg + " · Cambio Nº " + num + ". ¡Listo, ya está hecho!", 7000);
       }).catch(err => {
         delete pedidosDocs[acuId];
         if (err && err.code === "sin-interes") {
@@ -5227,9 +5227,9 @@
           txt: "<b>" + d.name + "</b> confirmó el cambio" + (d.tipo === "franco"
             ? " de franco: el " + f + " trabajás " + d.ofrece + " y el " + d.dia2 + " tenés franco."
             : " del " + f + ": pasás a " + d.con.recibe + ".") });
-        if ((soyPide || soyCon) && d.num && !d.pasado) out.push({ k: "nro:" + k, tipo: "c", t: (d.t || 0) + 1,
+        if (false) out.push({ k: "nro:" + k, tipo: "c", t: (d.t || 0) + 1,
           txt: "🔢 Tu cambio del " + f + " con <b>" + escH(soyPide ? d.con.name : d.name) + "</b> es el <b>Nº " + d.num +
-            "</b>. Presentá ese número en la División para que lo pase a lo oficial." });
+            "</b>." });
         if ((soyPide || soyCon) && d.pasado) out.push({ k: "p:" + k, tipo: "p", t: (d.t || 0) + 2,
           txt: (d.pasadoPor ? escH(laDivision(d.pasadoPor)) : "El admin") + " pasó a la programación oficial tu cambio del " + f + " con <b>" + (soyPide ? d.con.name : d.name) + "</b>." });
         if (!soyPide && !soyCon && Array.isArray(d.descartados) && d.descartados.map(String).indexOf(yo) >= 0)
@@ -10943,8 +10943,8 @@
         cand.forEach(c => { if (!uAdm || c.t > uAdm.t) uAdm = c; });
       });
       fila("chat-adm", "✉ Administrador", uAdm ? uAdm.txt : "Escribile al administrador", noLeidosCon("admin"), () => abrirMensajes(null));
-      // La División, también fija arriba (los de la División no se escriben a sí mismos)
-      if (!soyDivision()) {
+      // (en la demo no hay División)
+      if (false) {
         let uDiv = null;
         Object.values(chatDocs).forEach(m => {
           if (!m || !(String(m.para) === DIV_CHAT || String(m.de) === DIV_CHAT)) return;

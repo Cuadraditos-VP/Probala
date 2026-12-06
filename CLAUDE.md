@@ -13,6 +13,9 @@ los datos del proyecto, el correo del admin y los nombres de los comentarios, y 
 Si algo de lo que reemplaza ya no está en Cajeros, se corta (arreglar `armar.js`). **No editar `index.html` a mano**:
 se pisa al volver a armar. Lo propio de la demo va en `demo.js`.
 
+Un cambio acordado **ya vale** (a pedido del dueño, 6/12): `armar.js` saca todo lo de "presentá el Nº en la División",
+el aviso del número y la charla con la División. El logo sigue siendo el chalequito de Cajeros (lo pidió así).
+
 ## demo.js
 - **Llaves del celular con prefijo `probala:`** (envuelve `localStorage`/`sessionStorage`): la app real está en la misma
   dirección (cuadraditos-vp.github.io) y la demo no le puede tocar nada. Por lo mismo, `sw.js` solo borra sus copias `probala-…`.
