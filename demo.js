@@ -170,6 +170,10 @@
     }
     if (cur == null) delete ST[coll][id]; else ST[coll][id] = cur;
     guardar();
+    if (coll === C.pedidos && cur && !existed) {
+      if (String(cur.id) === YO_LEG && cur.quiere && !cur.estado) sumar("pedidos");
+      if (cur.estado === "acordado" && (String(cur.id) === YO_LEG || (cur.con && String(cur.con.id) === YO_LEG))) { sumar("cambios"); invitarQuiero(); }
+    }
     avisar(coll, id, cur, existed, antes);
     setTimeout(() => companeros(coll, id), 0);
   }
@@ -329,7 +333,82 @@
   // Al abrir: si quedó algo pendiente de la vez anterior, los compañeros lo retoman
   setTimeout(() => { [C.pedidos, C.mensajes, C.chats].forEach(c => Object.keys(ST[c] || {}).forEach(id => companeros(c, id))); }, 2500);
 
-  // ---------- 5. Lo propio de la demo: bienvenida, franja de prueba y compartir ----------
+  // ---------- 5. Lo único que sale del celular: visitas y "la quiero" (sin nombres) ----------
+  // Va al Firebase de Cajeros (probala_visitas / probala_quiero). Solo el admin lo lee (☰ → 📊 Probala).
+  // Las reglas solo dejan escribir esos campos. En pruebas (localhost) no se manda nada.
+  const FS = "https://firestore.googleapis.com/v1/projects/programacioncajeros-a7420/databases/(default)/documents/";
+  const MANDA = /github\.io$/.test(location.hostname) || !!guardado.getItem("__mandaPrueba"); // (las pruebas lo prenden y atajan el envío)
+  let aparato = guardado.getItem("demoAparato");
+  if (!aparato) { aparato = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join("") + Date.now().toString(36); guardado.setItem("demoAparato", aparato); }
+  const valor = v => typeof v === "number" ? { integerValue: String(Math.round(v)) } : { stringValue: String(v) };
+  function mandar(coll, campos) {
+    if (!MANDA) return Promise.resolve(false);
+    const mask = Object.keys(campos).map(k => "updateMask.fieldPaths=" + k).join("&");
+    const fields = {}; Object.keys(campos).forEach(k => { fields[k] = valor(campos[k]); });
+    return fetch(FS + coll + "/" + aparato + "?" + mask, { method: "PATCH", keepalive: true, headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ fields }) }).then(r => r.ok).catch(() => false);
+  }
+  function stats() { try { return JSON.parse(guardado.getItem("demoStats") || "null") || {}; } catch (e) { return {}; } }
+  let statsT = null;
+  function mandarStats() {
+    clearTimeout(statsT);
+    statsT = setTimeout(() => { const x = stats(); mandar("probala_visitas", { primera: x.primera || Date.now(), ult: Date.now(), ab: x.ab || 1,
+      pedidos: x.pedidos || 0, cambios: x.cambios || 0, disp: dispositivo() }); }, 1500);
+  }
+  function sumar(campo) { const x = stats(); x[campo] = (x[campo] || 0) + 1; guardado.setItem("demoStats", JSON.stringify(x)); mandarStats(); }
+  function dispositivo() {
+    const ua = navigator.userAgent || "";
+    const so = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "Windows" : /Mac OS X/.test(ua) ? "Mac" : "Otro";
+    const app = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone;
+    return so + (app ? " (app)" : "");
+  }
+  // Una visita = abrirla, o volver después de 30 minutos sin usarla
+  function revisarVisita() {
+    if (!NOMBRE || document.hidden) return;
+    const ult = Number(guardado.getItem("demoEnUso") || 0);
+    if (Date.now() - ult > 30 * 60 * 1000) {
+      const x = stats(); if (!x.primera) x.primera = Date.now(); x.ab = (x.ab || 0) + 1;
+      guardado.setItem("demoStats", JSON.stringify(x)); mandarStats();
+    }
+    guardado.setItem("demoEnUso", String(Date.now()));
+  }
+  if (NOMBRE) {
+    revisarVisita();
+    setInterval(revisarVisita, 30000);
+    document.addEventListener("visibilitychange", revisarVisita);
+  }
+  function quiero(despues) {
+    const ya = guardado.getItem("demoQuiero");
+    const ov = overlay("<h1>🙋 ¡La quiero para mi sector!</h1>" +
+      "<p>Contanos de qué sector sos. No te pedimos nombre ni teléfono: solo sirve para saber dónde la quieren.</p>" +
+      '<input id="demoSector" maxlength="60" placeholder="Tu sector" autocomplete="off" value="' + esc(ya || "") + '">' +
+      '<button class="demo-btn" id="demoQuieroOk">' + (ya ? "Cambiar mi sector" : "¡La quiero!") + "</button>" +
+      '<button class="demo-btn sec" id="demoQuieroNo">' + (despues ? "Ahora no" : "Volver") + "</button>" +
+      '<p class="demo-nota" id="demoQuieroMsg"></p>');
+    const inp = ov.querySelector("#demoSector");
+    const ok = () => {
+      const sec = inp.value.trim().replace(/\s+/g, " ").slice(0, 60);
+      if (!sec) { inp.focus(); return; }
+      guardado.setItem("demoQuiero", sec);
+      mandar("probala_quiero", { sector: sec, t: Date.now() });
+      ov.querySelector(".demo-card").innerHTML = "<h1>¡Gracias! 🙌</h1><p>Ya quedó anotado que la quieren en <b style=\"color:#fff\">" + esc(sec) +
+        "</b>. Cuantos más compañeros la pidan, más rápido llega.</p>" +
+        '<button class="demo-btn" id="demoComp2">Compartila con un compañero</button><button class="demo-btn sec" id="demoCerrar2">Seguir probando</button>';
+      ov.querySelector("#demoComp2").addEventListener("click", compartir);
+      ov.querySelector("#demoCerrar2").addEventListener("click", () => ov.remove());
+    };
+    ov.querySelector("#demoQuieroOk").addEventListener("click", ok);
+    inp.addEventListener("keydown", e => { if (e.key === "Enter") ok(); });
+    ov.querySelector("#demoQuieroNo").addEventListener("click", () => ov.remove());
+  }
+  // Después del primer cambio cerrado (el mejor momento), una sola vez se le ofrece pedirla
+  function invitarQuiero() {
+    if (guardado.getItem("demoInvitoQuiero") || guardado.getItem("demoQuiero")) return;
+    guardado.setItem("demoInvitoQuiero", "1");
+    setTimeout(() => quiero(true), 6000);
+  }
+
+  // ---------- 6. Lo propio de la demo: bienvenida, franja de prueba y compartir ----------
   function cartelito(txt) {
     const t = document.createElement("div");
     t.className = "demo-toast"; t.textContent = txt;
@@ -399,13 +478,15 @@
       "<div><b>Cambios</b>: hay compañeros buscando cambio. Si uno te sirve, tocá <i>Me sirve</i> y en unos segundos te confirma.</div>" +
       "<div><b>Pedí un cambio vos</b>: tocá un turno tuyo → <i>Pedir cambio</i>. Al ratito alguien te contesta.</div>" +
       "<div><b>Mensajes</b>: tocá el logo de arriba a la izquierda para escribirle a un compañero.</div></div>" +
-      '<button class="demo-btn" id="demoVamos">¡Vamos!</button>' +
-      (primera ? "" : '<button class="demo-btn sec" id="demoComp">Compartila con un compañero</button>' +
+      '<button class="demo-btn" id="demoVamos">' + (primera ? "¡Vamos!" : "Seguir probando") + '</button>' +
+      (primera ? "" : '<button class="demo-btn" id="demoQuiero" style="background:#16a34a;margin-top:10px">🙋 ¡La quiero para mi sector!</button>' +
+        '<button class="demo-btn sec" id="demoComp">Compartila con un compañero</button>' +
         '<p class="demo-nota" style="color:#e2e8f0!important;font-size:.92rem!important">¿Te gustaría tenerla en tu sector? Contale a tu jefe: la app se arma con la programación de cada sector.</p>' +
         '<button class="demo-btn sec" id="demoReset">Empezar de nuevo</button>'));
     ov.querySelector("#demoVamos").addEventListener("click", () => ov.remove());
     if (!primera) {
       ov.querySelector("#demoComp").addEventListener("click", compartir);
+      ov.querySelector("#demoQuiero").addEventListener("click", () => { ov.remove(); quiero(false); });
       ov.querySelector("#demoReset").addEventListener("click", empezarDeNuevo);
     }
   }
@@ -419,5 +500,5 @@
     document.body.appendChild(pill);
     if (!guardado.getItem("demoVioAyuda")) { guardado.setItem("demoVioAyuda", "1"); queProbar(true); }
   });
-  window.__demo = { compartir, empezarDeNuevo, cartelito };
+  window.__demo = { compartir, empezarDeNuevo, cartelito, quiero, stats };
 })();
