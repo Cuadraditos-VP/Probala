@@ -8,13 +8,21 @@
   // la demo nunca toca lo que la app real tiene guardado en el mismo celular.
   const PREF = "probala:";
   function envolver(real) {
-    const mias = () => { const out = []; for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.indexOf(PREF) === 0) out.push(k.slice(PREF.length)); } return out; };
+    // La lista de llaves se guarda y se rehace solo cuando cambia (la app la recorre muchas veces: sin esto andaba lenta)
+    let lista = null;
+    const mias = () => {
+      if (lista) return lista;
+      lista = [];
+      for (let i = 0; i < real.length; i++) { const k = real.key(i); if (k && k.indexOf(PREF) === 0) lista.push(k.slice(PREF.length)); }
+      return lista;
+    };
+    window.addEventListener("storage", () => { lista = null; });
     return {
       getItem: k => real.getItem(PREF + k),
-      setItem: (k, v) => real.setItem(PREF + k, String(v)),
-      removeItem: k => real.removeItem(PREF + k),
-      key: i => mias()[i] == null ? null : mias()[i],
-      clear: () => mias().forEach(k => real.removeItem(PREF + k)),
+      setItem: (k, v) => { const nueva = real.getItem(PREF + k) === null; real.setItem(PREF + k, String(v)); if (nueva) lista = null; },
+      removeItem: k => { real.removeItem(PREF + k); lista = null; },
+      key: i => { const l = mias(); return l[i] == null ? null : l[i]; },
+      clear: () => { mias().slice().forEach(k => real.removeItem(PREF + k)); lista = null; },
       get length() { return mias().length; }
     };
   }
@@ -177,7 +185,7 @@
     avisar(coll, id, cur, existed, antes);
     setTimeout(() => companeros(coll, id), 0);
   }
-  const demora = () => new Promise(r => setTimeout(r, 120));
+  const demora = () => new Promise(r => setTimeout(r, 30));
   function write(coll, id, op, data, opts) {
     // Los datos se entregan con un poquito de demora, como en el teléfono de verdad
     return Promise.resolve().then(() => aplicar(coll, id, op, data, opts));

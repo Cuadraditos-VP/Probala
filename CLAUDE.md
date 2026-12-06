@@ -18,7 +18,8 @@ el aviso del número y la charla con la División. El logo sigue siendo el chale
 
 ## demo.js
 - **Llaves del celular con prefijo `probala:`** (envuelve `localStorage`/`sessionStorage`): la app real está en la misma
-  dirección (cuadraditos-vp.github.io) y la demo no le puede tocar nada. Por lo mismo, `sw.js` solo borra sus copias `probala-…`.
+  dirección (cuadraditos-vp.github.io) y la demo no le puede tocar nada. La lista de llaves se guarda y se rehace solo
+  cuando cambia: la app la recorre cientos de veces y, con las llaves de la app real en el mismo celular, andaba lenta. Por lo mismo, `sw.js` solo borra sus copias `probala-…`.
 - **Bienvenida**: "¿Cómo te llamás?" → esa persona queda en la grilla (legajo 40100) con 14 compañeros inventados, el mes
   actual y el siguiente. Si cambia el mes, se arma de nuevo con el mismo nombre. Después, una ayuda con qué probar.
 - **Compañeros que contestan solos** (`companeros`): a un pedido propio le responde "Me sirve" uno al que le sirva;
